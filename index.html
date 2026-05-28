@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>千房G 社内報 KPI測定ダッシュボード 2026 Q2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --crimson: #8B0000;
+    --crimson-light: #B22222;
+    --crimson-pale: #FFF0F0;
+    --crimson-mid: #C04040;
+    --gold: #C8952A;
+    --gold-pale: #FFF8EC;
+    --green: #1B6B35;
+    --green-pale: #EEF8F1;
+    --bg: #F7F5F3;
+    --surface: #FFFFFF;
+    --border: #E8E4E0;
+    --text: #1A1614;
+    --text-muted: #6B6460;
+    --text-light: #9E9894;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.10);
+    --radius: 10px;
+    --radius-sm: 6px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Noto Sans JP', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 14px;
+  }
+
+  /* ─── HEADER ─── */
+  .site-header {
+    background: var(--crimson);
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px rgba(139,0,0,0.3);
+  }
+  .site-header h1 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.04em;
+  }
+  .site-header h1 span {
+    font-weight: 300;
+    opacity: 0.75;
+    font-size: 13px;
+    margin-left: 12px;
+  }
+  .header-meta {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+  }
+  .badge {
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid rgba(255,255,255,0.2);
+  }
+
+  /* ─── NAV TABS ─── */
+  .nav-tabs {
+    background: var(--surface);
+    border-bottom: 2px solid var(--border);
+    display: flex;
+    gap: 0;
+    padding: 0 32px;
+    overflow-x: auto;
+    position: sticky;
+    top: 61px;
+    z-index: 99;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+  }
+  .nav-tab {
+    padding: 14px 20px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    transition: all 0.2s;
+    margin-bottom: -2px;
+  }
+  .nav-tab:hover { color: var(--crimson); }
+  .nav-tab.active { color: var(--crimson); border-bottom-color: var(--crimson); font-weight: 700; }
+
+  /* ─── MAIN LAYOUT ─── */
+  main { max-width: 1280px; margin: 0 auto; padding: 28px 24px 60px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; }
+
+  /* ─── SECTION TITLE ─── */
+  .section-title {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--crimson);
+    margin-bottom: 16px;
+    padding-left: 12px;
+    border-left: 3px solid var(--crimson);
+  }
+
+  /* ─── SUMMARY KPI ROW ─── */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .kpi-card:hover { transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+  .kpi-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 4px;
+    background: var(--crimson);
+  }
+  .kpi-card.good::before { background: var(--green); }
+  .kpi-card.warn::before { background: #E67E22; }
+  .kpi-card.danger::before { background: #C0392B; }
+  .kpi-label { font-size: 10px; color: var(--text-muted); font-weight: 500; margin-bottom: 6px; line-height: 1.4; }
+  .kpi-value { font-family: 'DM Mono', monospace; font-size: 30px; font-weight: 500; color: var(--text); line-height: 1; }
+  .kpi-value.good { color: var(--green); }
+  .kpi-value.warn { color: #E67E22; }
+  .kpi-value.danger { color: #C0392B; }
+  .kpi-unit { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .kpi-bar-wrap { height: 4px; background: var(--border); border-radius: 2px; margin-top: 8px; }
+  .kpi-bar { height: 4px; border-radius: 2px; background: var(--crimson); transition: width 1s ease; }
+  .kpi-bar.good { background: var(--green); }
+  .kpi-bar.warn { background: #E67E22; }
+  .kpi-bar.danger { background: #C0392B; }
+
+  /* ─── CHART GRID ─── */
+  .chart-grid { display: grid; gap: 20px; margin-bottom: 28px; }
+  .chart-grid-2 { grid-template-columns: 1fr 1fr; }
+  .chart-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .chart-grid-2-1 { grid-template-columns: 2fr 1fr; }
+  @media (max-width: 900px) {
+    .chart-grid-2, .chart-grid-3, .chart-grid-2-1 { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+  }
+  .chart-card-title {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .chart-card-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 16px;
+  }
+  .chart-wrap { position: relative; }
+
+  /* ─── STACKED HORIZONTAL BAR (custom) ─── */
+  .stack-bar-item { margin-bottom: 16px; }
+  .stack-bar-label { font-size: 11px; color: var(--text-muted); margin-bottom: 4px; display: flex; justify-content: space-between; }
+  .stack-bar-label strong { color: var(--text); }
+  .stack-bar { height: 28px; display: flex; border-radius: 4px; overflow: hidden; }
+  .stack-seg { display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 700; color: rgba(255,255,255,0.9); transition: width 1s ease; overflow: hidden; white-space: nowrap; }
+  .stack-seg:hover { filter: brightness(1.08); }
+
+  /* ─── HORIZONTAL BAR (custom ranking) ─── */
+  .hbar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .hbar-label { font-size: 11px; color: var(--text); min-width: 150px; text-align: right; flex-shrink: 0; }
+  .hbar-track { flex: 1; height: 20px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .hbar-fill { height: 100%; background: var(--crimson); border-radius: 3px; display: flex; align-items: center; padding-right: 6px; justify-content: flex-end; transition: width 1s ease; }
+  .hbar-fill span { font-size: 10px; font-weight: 700; color: white; }
+  .hbar-n { font-size: 11px; color: var(--text-muted); min-width: 36px; font-family: 'DM Mono', monospace; }
+
+  /* ─── HIGHLIGHT BOX ─── */
+  .highlight {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    margin-bottom: 10px;
+    border-left: 4px solid;
+    line-height: 1.5;
+  }
+  .highlight.positive { background: var(--green-pale); border-color: var(--green); color: #1B4D2A; }
+  .highlight.negative { background: var(--crimson-pale); border-color: var(--crimson); color: #7A0000; }
+  .highlight.neutral { background: var(--gold-pale); border-color: var(--gold); color: #7A5500; }
+  .highlight-icon { font-size: 16px; flex-shrink: 0; }
+  .highlight-text strong { display: block; font-size: 12px; font-weight: 700; margin-bottom: 2px; }
+
+  /* ─── DONUT LABEL ─── */
+  .donut-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; margin-top: 12px; }
+  .donut-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  /* ─── INSIGHTS PAGE ─── */
+  .insights-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  @media (max-width: 768px) { .insights-grid { grid-template-columns: 1fr; } }
+  .insight-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    border-top: 4px solid;
+  }
+  .insight-card.strength { border-top-color: var(--green); }
+  .insight-card.challenge { border-top-color: var(--crimson); }
+  .insight-card.action { border-top-color: var(--gold); }
+  .insight-header { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+  .insight-icon { font-size: 20px; }
+  .insight-title { font-size: 14px; font-weight: 700; }
+  .insight-title.strength { color: var(--green); }
+  .insight-title.challenge { color: var(--crimson); }
+  .insight-title.action { color: var(--gold); }
+  .insight-body { font-size: 12px; color: var(--text-muted); line-height: 1.8; }
+  .insight-body ul { padding-left: 16px; }
+  .insight-body li { margin-bottom: 4px; }
+  .insight-body strong { color: var(--text); }
+
+  /* ─── VOICE CARDS ─── */
+  .voice-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; margin-bottom: 24px; }
+  .voice-card {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    box-shadow: var(--shadow);
+    border: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    line-height: 1.7;
+    position: relative;
+  }
+  .voice-card::before { content: '"'; font-size: 40px; color: var(--crimson); opacity: 0.15; position: absolute; top: 8px; right: 12px; font-family: Georgia; line-height: 1; }
+  .voice-tag {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+  }
+  .voice-tag.content { background: #E8F0FE; color: #1A56DB; }
+  .voice-tag.media { background: #FEF3C7; color: #92400E; }
+  .voice-tag.staff { background: #D1FAE5; color: #065F46; }
+  .voice-tag.system { background: #FCE7F3; color: #9D174D; }
+
+  /* ─── PROFILE TABLE ─── */
+  .profile-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 28px; }
+  @media (max-width: 768px) { .profile-row { grid-template-columns: 1fr; } }
+
+  /* ─── FOOTER ─── */
+  footer {
+    text-align: center;
+    padding: 24px;
+    font-size: 11px;
+    color: var(--text-light);
+    border-top: 1px solid var(--border);
+    margin-top: 40px;
+  }
+
+  /* ─── RESPONSIVE CHART HEIGHT ─── */
+  .chart-wrap canvas { max-height: 220px; }
+  .chart-wrap.tall canvas { max-height: 300px; }
+  .chart-wrap.short canvas { max-height: 160px; }
+
+  /* ─── RATING RADAR WRAPPER ─── */
+  .radar-wrap canvas { max-height: 280px; }
+
+  /* ─── SCROLL REVEAL ─── */
+  .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.5s ease, transform 0.5s ease; }
+  .reveal.visible { opacity: 1; transform: none; }
+
+  /* ─── PRINT FRIENDLY ─── */
+  @media print {
+    .nav-tabs, .site-header { position: static; }
+    .tab-content { display: block !important; page-break-before: always; }
+    .tab-content:first-of-type { page-break-before: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <h1>千房ホールディングス｜社内報 KPI測定ダッシュボード <span>2026年 Q2</span></h1>
+  <div class="header-meta">
+    <span class="badge">n = 120名</span>
+    <span class="badge">Responses_2026Q2</span>
+  </div>
+</header>
+
+<nav class="nav-tabs" id="navTabs">
+  <div class="nav-tab active" data-tab="overview">📊 サマリー</div>
+  <div class="nav-tab" data-tab="profile">👥 回答者プロフィール</div>
+  <div class="nav-tab" data-tab="reading">📰 閲覧行動</div>
+  <div class="nav-tab" data-tab="kpi">🎯 主要KPI</div>
+  <div class="nav-tab" data-tab="engagement">💬 エンゲージメント</div>
+  <div class="nav-tab" data-tab="content">📝 コンテンツ需要</div>
+  <div class="nav-tab" data-tab="voices">🗣 フリーコメント</div>
+  <div class="nav-tab" data-tab="insights">💡 課題と提言</div>
+</nav>
+
+<main>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 1 : OVERVIEW
+════════════════════════════════════════════════════ -->
+<section class="tab-content active" id="tab-overview">
+  <p class="section-title">総合サマリー ― 2026年 Q2 アンケート結果</p>
+
+  <div class="kpi-grid">
+    <div class="kpi-card reveal">
+      <div class="kpi-label">総回答数</div>
+      <div class="kpi-value">120</div>
+      <div class="kpi-unit">名</div>
+    </div>
+    <div class="kpi-card good reveal">
+      <div class="kpi-label">精読率（毎回何らか読む）</div>
+      <div class="kpi-value good">61.7</div>
+      <div class="kpi-unit">%（74名）</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:61.7%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q4 自社愛好度</div>
+      <div class="kpi-value">3.85</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:77%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q8 スローガン実践意識</div>
+      <div class="kpi-value good">4.01</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:80.2%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q10 内容理解しやすさ</div>
+      <div class="kpi-value good">3.99</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:79.8%"></div></div>
+    </div>
+    <div class="kpi-card warn reveal">
+      <div class="kpi-label">Q11 企画参加意欲</div>
+      <div class="kpi-value warn">2.73</div>
+      <div class="kpi-unit">/ 5点 ▲最低値</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar warn" style="width:54.6%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q12 職場推薦意向</div>
+      <div class="kpi-value">3.47</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:69.4%"></div></div>
+    </div>
+    <div class="kpi-card good reveal">
+      <div class="kpi-label">他スタッフへの尊敬感</div>
+      <div class="kpi-value good">75.8</div>
+      <div class="kpi-unit">%（ある+何度もある）</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:75.8%"></div></div>
+    </div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">主要KPI 一覧（5段階平均）</div>
+      <div class="chart-card-sub">スコアが高いほど良好。4点以上が理想水準。</div>
+      <div class="chart-wrap tall"><canvas id="radarOverview"></canvas></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">閲覧頻度の分布</div>
+      <div class="chart-card-sub">全120名の社内報閲覧パターン</div>
+      <div class="chart-wrap"><canvas id="readingDoughnut"></canvas></div>
+      <div class="donut-legend" id="readingLegend"></div>
+    </div>
+  </div>
+
+  <div class="chart-grid chart-grid-3">
+    <div class="chart-card reveal">
+      <div class="highlight positive">
+        <span class="highlight-icon">✅</span>
+        <div class="highlight-text"><strong>強み①：閲覧率・精読率が高い</strong>毎回精読61.7%、非閲覧は15%のみ。社内情報共有インフラとして定着。</div>
+      </div>
+      <div class="highlight positive">
+        <span class="highlight-icon">✅</span>
+        <div class="highlight-text"><strong>強み②：相互理解・尊敬感の醸成</strong>他スタッフへの理解深化81.7%、尊敬感75.8%と高水準。</div>
+      </div>
+      <div class="highlight positive">
+        <span class="highlight-icon">✅</span>
+        <div class="highlight-text"><strong>強み③：コンテンツ品質</strong>Q10「理解しやすさ」3.99pt・Q9「理念浸透貢献」は高評価。</div>
+      </div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="highlight negative">
+        <span class="highlight-icon">⚠️</span>
+        <div class="highlight-text"><strong>課題①：企画参加意欲が低い</strong>Q11「企画参加意欲」2.73pt（最低）。積極参加者25.0%に留まる。</div>
+      </div>
+      <div class="highlight negative">
+        <span class="highlight-icon">⚠️</span>
+        <div class="highlight-text"><strong>課題②：職場推薦・紹介実績</strong>Q12「推薦意向」3.47pt、実際の紹介実績は34.2%。採用面での活用余地あり。</div>
+      </div>
+      <div class="highlight negative">
+        <span class="highlight-icon">⚠️</span>
+        <div class="highlight-text"><strong>課題③：非閲覧層の存在</strong>「ほとんど見ない」15%（18名）。「存在を知らなかった」が最多理由（13名）。</div>
+      </div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="highlight neutral">
+        <span class="highlight-icon">🚀</span>
+        <div class="highlight-text"><strong>提言①：認知度向上施策</strong>店舗掲示・LINE WORKS配信を強化。「存在を知らなかった」層を解消。</div>
+      </div>
+      <div class="highlight neutral">
+        <span class="highlight-icon">🚀</span>
+        <div class="highlight-text"><strong>提言②：参加ハードルを下げる</strong>写真投稿・一言コメントなど軽量な参加メニューでアルバイト・外国人スタッフを巻き込む。</div>
+      </div>
+      <div class="highlight neutral">
+        <span class="highlight-icon">🚀</span>
+        <div class="highlight-text"><strong>提言③：リクルート連携</strong>「知人を紹介した34.2%」を採用ルートとして活用。社内報に紹介キャンペーン欄を設置。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 2 : PROFILE
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-profile">
+  <p class="section-title">回答者プロフィール</p>
+
+  <div class="profile-row">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">雇用形態</div>
+      <div class="chart-card-sub">正社員 77名 / アルバイト等 43名</div>
+      <div class="chart-wrap"><canvas id="employChart"></canvas></div>
+      <div class="donut-legend" id="employLegend"></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">性別</div>
+      <div class="chart-card-sub">男性 60名 / 女性 60名（完全均等）</div>
+      <div class="chart-wrap"><canvas id="genderChart"></canvas></div>
+      <div class="donut-legend" id="genderLegend"></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">使用言語</div>
+      <div class="chart-card-sub">日本語 113名 / 英語 7名</div>
+      <div class="chart-wrap"><canvas id="langChart"></canvas></div>
+      <div class="donut-legend" id="langLegend"></div>
+    </div>
+  </div>
+
+  <div class="chart-card reveal" style="margin-bottom:20px">
+    <div class="chart-card-title">年代別分布</div>
+    <div class="chart-card-sub">20代が最多57名（47.5%）。若年層中心の組織構成。</div>
+    <div class="chart-wrap"><canvas id="ageChart"></canvas></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 3 : READING
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-reading">
+  <p class="section-title">閲覧行動</p>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q1. 社内報の読み方</div>
+      <div class="chart-card-sub">毎回精読39.2%、毎回気になる記事22.5%　計61.7%が毎回閲覧</div>
+      <div class="stack-bar-item">
+        <div class="stack-bar">
+          <div class="stack-seg" style="width:39.2%;background:#8B0000;" title="毎回精読 47名">39.2%</div>
+          <div class="stack-seg" style="width:22.5%;background:#C04040;" title="毎回気になる記事 27名">22.5%</div>
+          <div class="stack-seg" style="width:14.2%;background:#B06060;" title="時々 17名">14.2%</div>
+          <div class="stack-seg" style="width:9.2%;background:#D09090;" title="ざっと 11名">9.2%</div>
+          <div class="stack-seg" style="width:15.0%;background:#E8C0C0;" title="ほとんど見ない 18名">15.0%</div>
+        </div>
+      </div>
+      <div class="donut-legend" style="margin-top:10px">
+        <div class="donut-legend-item"><div class="legend-dot" style="background:#8B0000"></div>毎回全記事 47名</div>
+        <div class="donut-legend-item"><div class="legend-dot" style="background:#C04040"></div>毎回気になる 27名</div>
+        <div class="donut-legend-item"><div class="legend-dot" style="background:#B06060"></div>時々 17名</div>
+        <div class="donut-legend-item"><div class="legend-dot" style="background:#D09090"></div>ざっと 11名</div>
+        <div class="donut-legend-item"><div class="legend-dot" style="background:#E8C0C0"></div>ほぼ見ない 18名</div>
+      </div>
+      <div style="margin-top:14px">
+        <div class="highlight positive"><span class="highlight-icon">📌</span><div class="highlight-text"><strong>精読率 61.7%（74名）</strong>毎回何らかの形で閲覧している層。非閲覧15%の理由は「存在を知らなかった」が最多。</div></div>
+      </div>
+    </div>
+
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q2. 読む理由 / 読まない理由</div>
+      <div class="chart-card-sub">他スタッフの活動を知りたいが最多理由（42名 35%）</div>
+      <div id="q2Bars"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 4 : KPI
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-kpi">
+  <p class="section-title">主要KPI（Q4・Q5・Q8～Q12・Q14）</p>
+
+  <div class="kpi-grid">
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q4 自社愛好度</div>
+      <div class="kpi-value">3.85</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:77%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q5 友人・家族推薦意向</div>
+      <div class="kpi-value">3.75</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:75%"></div></div>
+    </div>
+    <div class="kpi-card good reveal">
+      <div class="kpi-label">Q8 スローガン実践意識</div>
+      <div class="kpi-value good">4.01</div>
+      <div class="kpi-unit">/ 5点 ◎最高値</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:80.2%"></div></div>
+    </div>
+    <div class="kpi-card good reveal">
+      <div class="kpi-label">Q9 理念浸透貢献度</div>
+      <div class="kpi-value">3.90</div>
+      <div class="kpi-unit">/ 5点（テキスト換算）</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:78%"></div></div>
+    </div>
+    <div class="kpi-card good reveal">
+      <div class="kpi-label">Q10 内容理解しやすさ</div>
+      <div class="kpi-value good">3.99</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar good" style="width:79.8%"></div></div>
+    </div>
+    <div class="kpi-card warn reveal">
+      <div class="kpi-label">Q11 企画参加意欲</div>
+      <div class="kpi-value warn">2.73</div>
+      <div class="kpi-unit">/ 5点 ▲要改善</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar warn" style="width:54.6%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q12 職場推薦意向</div>
+      <div class="kpi-value">3.47</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:69.4%"></div></div>
+    </div>
+    <div class="kpi-card reveal">
+      <div class="kpi-label">Q14 長期就労意欲</div>
+      <div class="kpi-value">3.80</div>
+      <div class="kpi-unit">/ 5点</div>
+      <div class="kpi-bar-wrap"><div class="kpi-bar" style="width:76%"></div></div>
+    </div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">スコア分布（Q4・Q5・Q8・Q10・Q12・Q14）</div>
+      <div class="chart-card-sub">各設問の1〜5点の回答者数分布</div>
+      <div class="chart-wrap tall"><canvas id="kpiDistChart"></canvas></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q11 企画参加意欲の分布</div>
+      <div class="chart-card-sub">「消極的（1〜2点）」が51名42.5%と課題</div>
+      <div class="chart-wrap"><canvas id="q11Chart"></canvas></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 5 : ENGAGEMENT
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-engagement">
+  <p class="section-title">エンゲージメント指標（Q3・Q6・Q7・Q13）</p>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q3. 社内報をきっかけに同僚と会話したか（過去3ヶ月）</div>
+      <div class="chart-card-sub">会話誘発率：「ある」以上で71.7%</div>
+      <div class="chart-wrap"><canvas id="q3Chart"></canvas></div>
+      <div class="highlight positive" style="margin-top:12px"><span class="highlight-icon">💬</span><div class="highlight-text"><strong>会話誘発率 71.7%</strong>「何度もある」25名＋「ある」30名＋「少しある」31名の合計86名。横断的なコミュニケーションに貢献。</div></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q6. 他スタッフへの理解深化</div>
+      <div class="chart-card-sub">「深まった」計81.7%（大いに+やや）</div>
+      <div class="chart-wrap"><canvas id="q6Chart"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-grid chart-grid-2">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q7. 他スタッフへの尊敬感（社内報経由）</div>
+      <div class="chart-card-sub">「ある以上」で75.8%と非常に高水準</div>
+      <div class="chart-wrap"><canvas id="q7Chart"></canvas></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q13. 過去1年で知人に自社を紹介したか</div>
+      <div class="chart-card-sub">紹介経験あり 34.2%（41名）</div>
+      <div class="chart-wrap"><canvas id="q13Chart"></canvas></div>
+      <div class="highlight neutral" style="margin-top:12px"><span class="highlight-icon">🤝</span><div class="highlight-text"><strong>紹介経験率 34.2%</strong>複数回28名、1回13名。採用活動に直結する数字として今後追跡が重要。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 6 : CONTENT
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-content">
+  <p class="section-title">コンテンツ需要（Q16 読みたい記事・複数回答）</p>
+
+  <div class="chart-grid chart-grid-2-1">
+    <div class="chart-card reveal">
+      <div class="chart-card-title">Q16. 読みたい記事コンテンツ TOP7</div>
+      <div class="chart-card-sub">複数回答（120名）。上位は現場密着・人物紹介系。</div>
+      <div id="q16Bars" style="margin-top:8px"></div>
+    </div>
+    <div class="chart-card reveal">
+      <div class="chart-card-title">割合</div>
+      <div class="chart-card-sub">回答者に対する選択率</div>
+      <div class="chart-wrap"><canvas id="q16Donut"></canvas></div>
+    </div>
+  </div>
+
+  <div class="chart-card reveal" style="margin-top:20px">
+    <div class="chart-card-title">Q9. 社内報のスローガン・価値観理解への貢献度</div>
+    <div class="chart-card-sub">「役立っている」計71.7%。理念浸透ツールとして機能している。</div>
+    <div class="chart-wrap short"><canvas id="q9Chart"></canvas></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 7 : VOICES
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-voices">
+  <p class="section-title">フリーコメント（Q17 改善提案・Q15 印象記事）</p>
+
+  <p class="section-title" style="margin-bottom:12px">改善提案カテゴリ別</p>
+  <div class="voice-grid" id="voiceGrid">
+
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>スキルアップにつながる内容や、他店舗の成功事例をもっと紹介してほしいです。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag staff">スタッフ参加</span>
+      <p>社員だけでなく、アルバイトの声や経験も紹介すると良いと思います。現場での工夫や仕事のやりがいを共有することで職場の一体感が高まります。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag media">媒体・配信</span>
+      <p>ネットだけでなく、紙など手に取れる形でも読めたらいいと思います。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag media">媒体・配信</span>
+      <p>スマホで見られるよう改善してくれたら、若い従業員は見る機会が多くなると思います。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>過去のバックナンバーがあれば読みたいです。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag staff">スタッフ参加</span>
+      <p>外国籍スタッフをもっと参加させてほしいです。山下部長と外国人スタッフの対談など。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>千房を数値化・グラフ化してほしい。大切なものをイメージだけでなく数値化する記事があれば。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag system">頻度・運営</span>
+      <p>2ヶ月に1度くらいの頻度で読みたいです。今回のようにデータで見れるのはわかりやすい。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>各地域の店舗のトレンドや地域ごとの特徴を掲載してほしいです。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag staff">スタッフ参加</span>
+      <p>千房で働く兄弟や親子の特集が見てみたいです。家族で働いている方の紹介も良いと思います。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>他社のゲストによる企業紹介記事も面白いと思います。海外のお店にも興味があります。</p>
+    </div>
+    <div class="voice-card reveal">
+      <span class="voice-tag content">コンテンツ</span>
+      <p>部門活動の紹介（クレーム対応・顧客満足部門など）や年代別社長と食事会の抽選企画などあれば参加したい。</p>
+    </div>
+  </div>
+
+  <p class="section-title" style="margin-top:24px;margin-bottom:12px">印象に残った記事（Q15）</p>
+  <div class="voice-grid">
+    <div class="voice-card reveal"><span class="voice-tag staff">人物</span><p>中井社長の特集記事（「こんな人！」シリーズ）が印象に残っています。</p></div>
+    <div class="voice-card reveal"><span class="voice-tag content">特集</span><p>営業推進本部の特集（ジョジョ立ち紹介）が面白かったです。どんな部署かよくわかりました。</p></div>
+    <div class="voice-card reveal"><span class="voice-tag content">グローバル</span><p>韓国3号店オープンについての記事が印象に残っています。海外展開を感じられた。</p></div>
+    <div class="voice-card reveal"><span class="voice-tag content">数字</span><p>「数字で見る千房グループ」のコーナーが良かった。データで見ると会社の規模感が伝わる。</p></div>
+    <div class="voice-card reveal"><span class="voice-tag content">イベント</span><p>大阪万博への再出店記事が興味深かった。会社が前向きに動いていると感じた。</p></div>
+    <div class="voice-card reveal"><span class="voice-tag staff">人物</span><p>昇格した方の紹介記事。自分も目標にしたいと感じました。</p></div>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════
+     TAB 8 : INSIGHTS
+════════════════════════════════════════════════════ -->
+<section class="tab-content" id="tab-insights">
+  <p class="section-title">課題分析と次回への提言</p>
+
+  <div class="insights-grid">
+    <div class="insight-card strength reveal">
+      <div class="insight-header">
+        <span class="insight-icon">💪</span>
+        <h3 class="insight-title strength">強み①：閲覧定着と精読率</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>毎回何らか読む層が<strong>61.7%（74名）</strong>と高水準</li>
+          <li>非閲覧「ほとんど見ない」は<strong>15%（18名）</strong>のみ</li>
+          <li>「読む理由No.1：他スタッフの活動を知りたい」(42名)</li>
+          <li>インフラとして定着済み。今後は深化フェーズへ。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card strength reveal">
+      <div class="insight-header">
+        <span class="insight-icon">🤝</span>
+        <h3 class="insight-title strength">強み②：相互理解と尊敬感の醸成</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>他スタッフへの理解深化：<strong>81.7%</strong>（大いに+やや）</li>
+          <li>他スタッフへの尊敬感：<strong>75.8%</strong>（ある+何度もある）</li>
+          <li>会話誘発率：<strong>71.7%</strong>（少しある以上）</li>
+          <li>「MAKE FAN MORE」の内部浸透に直接貢献している。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card strength reveal">
+      <div class="insight-header">
+        <span class="insight-icon">📖</span>
+        <h3 class="insight-title strength">強み③：コンテンツ品質と理念浸透</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>Q10「内容理解しやすさ」：<strong>3.99pt</strong></li>
+          <li>Q8「スローガン実践意識」：<strong>4.01pt（全設問最高）</strong></li>
+          <li>Q9「理念浸透への貢献」：「役立っている」71.7%</li>
+          <li>記事品質・編集クオリティへの信頼が高い。</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card challenge reveal">
+      <div class="insight-header">
+        <span class="insight-icon">⚠️</span>
+        <h3 class="insight-title challenge">課題①：企画参加意欲の低さ</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>Q11「企画参加意欲」：<strong>2.73pt（最低値）</strong></li>
+          <li>「消極的（1〜2点）」が<strong>51名（42.5%）</strong></li>
+          <li>アルバイト・若年層・外国籍スタッフの声が少ない</li>
+          <li>参加への心理的ハードルが高い可能性あり</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card challenge reveal">
+      <div class="insight-header">
+        <span class="insight-icon">⚠️</span>
+        <h3 class="insight-title challenge">課題②：採用・推薦への転換不足</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>Q12「職場推薦意向」：<strong>3.47pt</strong>（改善余地あり）</li>
+          <li>実際の紹介経験：<strong>34.2%（41名）</strong></li>
+          <li>「紹介したい気持ちはあるが行動に移らない」層が多い</li>
+          <li>紹介のきっかけ・仕組みが不足している可能性</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card challenge reveal">
+      <div class="insight-header">
+        <span class="insight-icon">⚠️</span>
+        <h3 class="insight-title challenge">課題③：非閲覧層・認知不足</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>「存在を知らなかった」：<strong>13名（10.8%）</strong></li>
+          <li>「時間がない」「内容に興味がない」各5名</li>
+          <li>アルバイト・10代に非閲覧傾向が高い</li>
+          <li>配信チャンネルが限定的である可能性</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <p class="section-title" style="margin-top:8px">次回への提言・アクションプラン</p>
+  <div class="insights-grid">
+    <div class="insight-card action reveal">
+      <div class="insight-header">
+        <span class="insight-icon">🚀</span>
+        <h3 class="insight-title action">アクション①：認知拡大・配信強化</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>LINE WORKS / 店舗掲示板での告知を徹底</li>
+          <li>スマートフォン最適化（回答者からの要望多数）</li>
+          <li>バックナンバーのアーカイブ公開</li>
+          <li>新入社員・新バイト向けの「社内報紹介」をオンボーディングに組み込む</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card action reveal">
+      <div class="insight-header">
+        <span class="insight-icon">🚀</span>
+        <h3 class="insight-title action">アクション②：参加型コンテンツの設計</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>写真投稿・一言コメント欄で軽量な参加を促進</li>
+          <li>アルバイト・外国人スタッフを主役にした記事枠を設置</li>
+          <li>店長推薦制度・部署持ち回り特集で巻き込みを増やす</li>
+          <li>Q11スコアを次回4.0pt超を目標KPIに設定</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card action reveal">
+      <div class="insight-header">
+        <span class="insight-icon">🚀</span>
+        <h3 class="insight-title action">アクション③：リクルート連携強化</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>社内報に「スタッフ紹介キャンペーン」ページを設置</li>
+          <li>紹介経験者（34.2%）をアンバサダーとして活用</li>
+          <li>Q12・Q13を採用KPIとして四半期追跡</li>
+          <li>「知人紹介=採用」のインセンティブ設計を検討</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="insight-card action reveal">
+      <div class="insight-header">
+        <span class="insight-icon">🚀</span>
+        <h3 class="insight-title action">アクション④：コンテンツ拡充</h3>
+      </div>
+      <div class="insight-body">
+        <ul>
+          <li>Need Top3：①店舗紹介 ②スタッフ趣味・私生活 ③インタビュー</li>
+          <li>他店舗成功事例・失敗事例のナレッジ共有コーナー</li>
+          <li>「数字で見る千房」定期企画（KPIや売上トレンドを可視化）</li>
+          <li>外国人スタッフ・海外店舗の特集（グローバル感の演出）</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPI trend placeholder -->
+  <div class="chart-card reveal" style="margin-top:8px">
+    <div class="chart-card-title">📈 次回目標KPI（提案値）</div>
+    <div class="chart-card-sub">Q2実績と次回Q3への改善目標値</div>
+    <div class="chart-wrap tall"><canvas id="targetChart"></canvas></div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  千房ホールディングス株式会社 | 営業推進本部 | 社内報KPI測定ダッシュボード 2026Q2<br>
+  Built with Chart.js · Data: Google Forms (n=120) · Generated: 2026
+</footer>
+
+<script>
+/* ══════════════════════════════════════════
+   DATA
+══════════════════════════════════════════ */
+const COLORS = {
+  crimson:  '#8B0000',
+  crimson2: '#B22222',
+  crimson3: '#C04040',
+  crimson4: '#D06060',
+  crimson5: '#E8BBBB',
+  gold:     '#C8952A',
+  green:    '#1B6B35',
+  green2:   '#2E9B55',
+  gray:     '#9E9894',
+  gray2:    '#D0CBC7',
+  blue:     '#1A56DB',
+  navy:     '#1E3A5F',
+};
+
+Chart.defaults.font.family = "'Noto Sans JP', sans-serif";
+Chart.defaults.font.size = 11;
+Chart.defaults.color = '#6B6460';
+
+/* ══════════════════════════════════════════
+   TAB NAVIGATION
+══════════════════════════════════════════ */
+document.querySelectorAll('.nav-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const id = 'tab-' + tab.dataset.tab;
+    document.getElementById(id).classList.add('active');
+    setTimeout(initCharts, 50);
+    setTimeout(revealCards, 100);
+  });
+});
+
+/* ══════════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════════ */
+function revealCards() {
+  document.querySelectorAll('.reveal').forEach(el => {
+    const rect = el.getBoundingClientRect();
+    if (rect.top < window.innerHeight - 40) el.classList.add('visible');
+  });
+}
+window.addEventListener('scroll', revealCards);
+setTimeout(revealCards, 200);
+
+/* ══════════════════════════════════════════
+   CHART REGISTRY - avoid duplicate init
+══════════════════════════════════════════ */
+const chartInstances = {};
+function makeChart(id, config) {
+  if (chartInstances[id]) chartInstances[id].destroy();
+  const ctx = document.getElementById(id);
+  if (!ctx) return;
+  chartInstances[id] = new Chart(ctx, config);
+}
+
+/* ══════════════════════════════════════════
+   BUILD HORIZONTAL BAR ITEMS
+══════════════════════════════════════════ */
+function buildHBars(containerId, data, maxN) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = data.map(d => `
+    <div class="hbar-item">
+      <div class="hbar-label">${d.label}</div>
+      <div class="hbar-track">
+        <div class="hbar-fill" style="width:${(d.n/maxN*100).toFixed(1)}%;background:${d.color||COLORS.crimson}">
+          <span>${d.n}</span>
+        </div>
+      </div>
+      <div class="hbar-n">${d.n}名</div>
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════
+   BUILD DOUGHNUT LEGEND
+══════════════════════════════════════════ */
+function buildLegend(containerId, labels, colors) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  el.innerHTML = labels.map((l,i) => `
+    <div class="donut-legend-item">
+      <div class="legend-dot" style="background:${colors[i]}"></div>${l}
+    </div>
+  `).join('');
+}
+
+/* ══════════════════════════════════════════
+   CHARTS INIT
+══════════════════════════════════════════ */
+let chartsInitialized = false;
+function initCharts() {
+  // Overview: Radar
+  makeChart('radarOverview', {
+    type: 'radar',
+    data: {
+      labels: ['Q4\n自社愛好', 'Q5\n家族推薦', 'Q8\nスローガン', 'Q10\n理解しやすさ', 'Q12\n職場推薦', 'Q14\n長期就労', 'Q11\n企画参加'],
+      datasets: [{
+        label: '2026 Q2',
+        data: [3.85, 3.75, 4.01, 3.99, 3.47, 3.80, 2.73],
+        backgroundColor: 'rgba(139,0,0,0.12)',
+        borderColor: COLORS.crimson,
+        borderWidth: 2,
+        pointBackgroundColor: COLORS.crimson,
+        pointRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: true,
+      scales: { r: { min: 0, max: 5, ticks: { stepSize: 1, font: {size:10} }, pointLabels: { font:{size:10} } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  // Overview: Reading doughnut
+  makeChart('readingDoughnut', {
+    type: 'doughnut',
+    data: {
+      labels: ['毎回全記事 47名', '毎回気になる 27名', '時々 17名', 'ざっと 11名', 'ほぼ見ない 18名'],
+      datasets: [{ data: [47,27,17,11,18], backgroundColor: [COLORS.crimson, COLORS.crimson2, COLORS.crimson3, COLORS.crimson4, COLORS.crimson5], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '62%', plugins: { legend: { display: false } } }
+  });
+  buildLegend('readingLegend',
+    ['毎回全記事 47名','毎回気になる 27名','時々 17名','ざっと 11名','ほぼ見ない 18名'],
+    [COLORS.crimson, COLORS.crimson2, COLORS.crimson3, COLORS.crimson4, COLORS.crimson5]
+  );
+
+  // Profile: Employment
+  makeChart('employChart', {
+    type: 'doughnut',
+    data: {
+      labels: ['正社員 77名', 'アルバイト等 43名'],
+      datasets: [{ data: [77,43], backgroundColor: [COLORS.crimson, COLORS.crimson4], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
+  });
+  buildLegend('employLegend', ['正社員 77名','アルバイト等 43名'], [COLORS.crimson, COLORS.crimson4]);
+
+  // Profile: Gender
+  makeChart('genderChart', {
+    type: 'doughnut',
+    data: {
+      labels: ['男性 60名', '女性 60名'],
+      datasets: [{ data: [60,60], backgroundColor: [COLORS.navy, COLORS.crimson3], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
+  });
+  buildLegend('genderLegend', ['男性 60名','女性 60名'], [COLORS.navy, COLORS.crimson3]);
+
+  // Profile: Language
+  makeChart('langChart', {
+    type: 'doughnut',
+    data: {
+      labels: ['日本語 113名', '英語 7名'],
+      datasets: [{ data: [113,7], backgroundColor: [COLORS.crimson, COLORS.gold], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '65%', plugins: { legend: { display: false } } }
+  });
+  buildLegend('langLegend', ['日本語 113名','英語 7名'], [COLORS.crimson, COLORS.gold]);
+
+  // Profile: Age bar
+  makeChart('ageChart', {
+    type: 'bar',
+    data: {
+      labels: ['10代', '20代', '30代', '40代', '50代', '60代以上'],
+      datasets: [{
+        label: '回答者数',
+        data: [18, 57, 17, 18, 9, 1],
+        backgroundColor: [COLORS.crimson4, COLORS.crimson, COLORS.crimson3, COLORS.crimson2, COLORS.crimson4, COLORS.crimson5],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: {display:false} },
+      scales: { y: { beginAtZero:true, grid:{color:'#F0ECEA'} }, x: { grid:{display:false} } }
+    }
+  });
+
+  // Q2 reason bars
+  buildHBars('q2Bars', [
+    {label:'他スタッフの活動', n:42, color: COLORS.crimson},
+    {label:'会社の方向性がわかる', n:19, color: COLORS.crimson2},
+    {label:'知っている人が載っている', n:15, color: COLORS.crimson3},
+    {label:'存在を知らなかった', n:13, color: COLORS.gray},
+    {label:'読み物として面白い', n:11, color: COLORS.crimson3},
+    {label:'上司・同僚が話題にする', n:8, color: COLORS.crimson4},
+    {label:'内容に興味がない', n:5, color: COLORS.gray2},
+    {label:'時間がない', n:5, color: COLORS.gray2},
+  ], 42);
+
+  // KPI distribution chart
+  makeChart('kpiDistChart', {
+    type: 'bar',
+    data: {
+      labels: ['1点', '2点', '3点', '4点', '5点'],
+      datasets: [
+        { label: 'Q4 自社愛好', data: [0,9,38,35,38], backgroundColor: COLORS.crimson, borderRadius: 2 },
+        { label: 'Q5 家族推薦', data: [3,11,36,33,37], backgroundColor: COLORS.crimson3, borderRadius: 2 },
+        { label: 'Q8 スローガン', data: [1,5,30,40,44], backgroundColor: COLORS.green, borderRadius: 2 },
+        { label: 'Q10 理解', data: [0,3,40,32,45], backgroundColor: COLORS.gold, borderRadius: 2 },
+        { label: 'Q12 推薦', data: [5,13,48,29,25], backgroundColor: COLORS.navy, borderRadius: 2 },
+        { label: 'Q14 就労意欲', data: [2,11,38,27,42], backgroundColor: COLORS.crimson2, borderRadius: 2 },
+      ]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: true,
+      plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font:{size:10} } } },
+      scales: { x: { grid:{display:false} }, y: { beginAtZero:true, grid:{color:'#F0ECEA'} } }
+    }
+  });
+
+  // Q11 chart
+  makeChart('q11Chart', {
+    type: 'bar',
+    data: {
+      labels: ['1点\n(消極的)', '2点', '3点\n(中立)', '4点', '5点\n(積極的)'],
+      datasets: [{
+        label: 'Q11 企画参加意欲',
+        data: [31, 20, 37, 15, 17],
+        backgroundColor: [COLORS.crimson, COLORS.crimson2, COLORS.crimson4, COLORS.green2, COLORS.green],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend:{display:false} },
+      scales: { y: {beginAtZero:true, grid:{color:'#F0ECEA'}}, x:{grid:{display:false}} }
+    }
+  });
+
+  // Q3 chart
+  makeChart('q3Chart', {
+    type: 'doughnut',
+    data: {
+      labels: ['何度もある 25名', 'ある 30名', '少しある 31名', 'ない 34名'],
+      datasets: [{ data: [25,30,31,34], backgroundColor: [COLORS.crimson, COLORS.crimson2, COLORS.crimson4, COLORS.gray2], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position:'bottom', labels:{boxWidth:10,font:{size:10}} } } }
+  });
+
+  // Q6 chart
+  makeChart('q6Chart', {
+    type: 'bar',
+    data: {
+      labels: ['大いに深まった', 'やや深まった', '変わらない', 'わからない', 'やや浅くなった'],
+      datasets: [{
+        label: 'Q6 理解深化',
+        data: [34, 63, 18, 4, 1],
+        backgroundColor: [COLORS.crimson, COLORS.crimson2, COLORS.crimson4, COLORS.gray2, COLORS.gray],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend:{display:false} },
+      scales: { x:{beginAtZero:true, grid:{color:'#F0ECEA'}}, y:{grid:{display:false}} }
+    }
+  });
+
+  // Q7 chart
+  makeChart('q7Chart', {
+    type: 'doughnut',
+    data: {
+      labels: ['何度もある 39名', 'ある 52名', '少しある 16名', 'ない 13名'],
+      datasets: [{ data: [39,52,16,13], backgroundColor: [COLORS.crimson, COLORS.crimson2, COLORS.crimson4, COLORS.gray2], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position:'bottom', labels:{boxWidth:10,font:{size:10}} } } }
+  });
+
+  // Q13 chart
+  makeChart('q13Chart', {
+    type: 'doughnut',
+    data: {
+      labels: ['複数回 28名', '1回 13名', 'なし 79名'],
+      datasets: [{ data: [28,13,79], backgroundColor: [COLORS.crimson, COLORS.crimson3, COLORS.gray2], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '60%', plugins: { legend: { position:'bottom', labels:{boxWidth:10,font:{size:10}} } } }
+  });
+
+  // Q16 horizontal bars
+  buildHBars('q16Bars', [
+    {label:'各店舗・拠点の紹介', n:47, color:COLORS.crimson},
+    {label:'スタッフの趣味・私生活', n:38, color:COLORS.crimson2},
+    {label:'スタッフインタビュー', n:38, color:COLORS.crimson2},
+    {label:'スキルアップ・ノウハウ', n:35, color:COLORS.crimson3},
+    {label:'経営層からのメッセージ', n:29, color:COLORS.crimson4},
+    {label:'社内イベント・表彰', n:22, color:COLORS.crimson4},
+    {label:'業界動向・市場分析', n:18, color:COLORS.gray},
+  ], 47);
+
+  // Q16 donut
+  makeChart('q16Donut', {
+    type: 'doughnut',
+    data: {
+      labels: ['店舗紹介', 'スタッフ趣味', 'インタビュー', 'スキルアップ', '経営層', 'イベント', '業界動向'],
+      datasets: [{ data: [47,38,38,35,29,22,18], backgroundColor: [COLORS.crimson,COLORS.crimson2,COLORS.crimson3,COLORS.crimson4,COLORS.gold,COLORS.navy,COLORS.gray], borderWidth: 0 }]
+    },
+    options: { responsive: true, cutout: '50%', plugins: { legend: { position:'bottom', labels:{boxWidth:10,font:{size:10}} } } }
+  });
+
+  // Q9 chart
+  makeChart('q9Chart', {
+    type: 'bar',
+    data: {
+      labels: ['大いに役立っている', 'やや役立っている', 'どちらともいえない', 'あまり役立っていない', '役立っていない'],
+      datasets: [{
+        data: [34,51,30,4,1],
+        backgroundColor: [COLORS.green, COLORS.green2, COLORS.gold, COLORS.crimson3, COLORS.crimson],
+        borderRadius: 4,
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      responsive: true,
+      plugins: { legend:{display:false} },
+      scales: { x:{beginAtZero:true,grid:{color:'#F0ECEA'}}, y:{grid:{display:false}} }
+    }
+  });
+
+  // Target chart (grouped bar: current vs target)
+  makeChart('targetChart', {
+    type: 'bar',
+    data: {
+      labels: ['Q4\n自社愛好', 'Q5\n家族推薦', 'Q8\nスローガン', 'Q10\n理解', 'Q11\n企画参加', 'Q12\n職場推薦', 'Q14\n就労意欲'],
+      datasets: [
+        { label: '2026 Q2 実績', data: [3.85, 3.75, 4.01, 3.99, 2.73, 3.47, 3.80], backgroundColor: COLORS.crimson, borderRadius: 4 },
+        { label: '次回 Q3 目標', data: [4.0, 4.0, 4.2, 4.1, 3.2, 3.7, 4.0], backgroundColor: COLORS.gray2, borderRadius: 4 },
+      ]
+    },
+    options: {
+      responsive: true,
+      plugins: { legend: { position:'bottom', labels:{boxWidth:12} } },
+      scales: { y:{min:0, max:5, grid:{color:'#F0ECEA'}}, x:{grid:{display:false}} }
+    }
+  });
+}
+
+// Init on load
+window.addEventListener('load', () => {
+  initCharts();
+  revealCards();
+});
+</script>
+</body>
+</html>
